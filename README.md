@@ -41,7 +41,6 @@ Open `http://localhost:3000`.
 ```bash
 npm run dev    # Start with auto-reload
 npm test       # Run automated security & workflow tests
-npm run seed   # Seed sample study archive resources manually
 ```
 
 ## Connecting Cloud / Backend Later

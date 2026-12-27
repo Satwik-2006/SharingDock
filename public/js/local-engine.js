@@ -257,289 +257,42 @@ function sanitizeFilename(name) {
   return base.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').slice(0, 120);
 }
 
-function buildSamplePdfBlob(title, subtitle, lines) {
-  const esc = (s) =>
-    String(s)
-      .replace(/[^\x20-\x7e]/g, ' ')
-      .replace(/\\/g, '\\\\')
-      .replace(/\(/g, '\\(')
-      .replace(/\)/g, '\\)');
+const LEGACY_SYSTEM_ID = '00000000-0000-4000-8000-000000000001';
+let cleanupPromise = null;
 
-  const ops = [
-    '0.106 0.227 0.361 rg',
-    '48 742 516 3 re f',
-    'BT',
-    '/F2 18 Tf',
-    '48 708 Td',
-    `(${esc(title)}) Tj`,
-    '0.32 0.37 0.41 rg',
-    '/F1 11 Tf',
-    '0 -22 Td',
-    `(${esc(subtitle)}) Tj`,
-    '0.086 0.118 0.153 rg',
-    '/F1 11 Tf',
-    '0 -32 Td',
-  ];
-  for (const line of lines) {
-    if (line === '') ops.push('0 -11 Td');
-    else if (line.startsWith('# ')) {
-      ops.push('/F2 12 Tf', `(${esc(line.slice(2))}) Tj`, '/F1 10.5 Tf', '0 -17 Td');
-    } else {
-      ops.push(`(${esc(line)}) Tj`, '0 -16 Td');
-    }
-  }
-  ops.push('ET');
-  ops.push('BT /F1 8.5 Tf 48 42 Td (SharingDock Study Archive  |  Sample reference PDF  |  Zero personal data stored) Tj ET');
-
-  const stream = ops.join('\n');
-  const objects = [
-    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
-    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj',
-    '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
-    '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj',
-    `6 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
-  ];
-
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-  for (const obj of objects) {
-    offsets.push(pdf.length);
-    pdf += `${obj}\n`;
-  }
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i <= objects.length; i += 1) {
-    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
-  }
-  pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return new Blob([pdf], { type: 'application/pdf' });
-}
-
-let seedPromise = null;
 async function ensureSeeded() {
-  if (seedPromise) return seedPromise;
-  seedPromise = (async () => {
-    const existing = await getAllRecords('resources');
-    if (existing.length > 0) return;
+  if (cleanupPromise) return cleanupPromise;
+  cleanupPromise = (async () => {
+    const [resources, files, bookmarks, votes] = await Promise.all([
+      getAllRecords('resources'),
+      getAllRecords('files'),
+      getAllRecords('bookmarks'),
+      getAllRecords('helpful_votes'),
+    ]);
 
-    const systemId = '00000000-0000-4000-8000-000000000001';
-    const now = Date.now();
-    const ago = (d) => new Date(now - d * 86400000).toISOString();
-
-    await putRecord('accounts', { id: systemId, alias: 'Archive-Curator', is_system: 1, created_at: ago(40) });
-
-    const samples = [
-      {
-        id: 'sample-dbms-notes',
-        title: 'DBMS Complete Unit 1-3 Lecture Notes (Normalization & ER Models)',
-        category: 'notes',
-        department: 'CSE',
-        regulation: 'R22',
-        semester: 4,
-        subject_code: 'CS403PC',
-        subject_name: 'Database Management Systems',
-        description:
-          'Condensed revision notes covering ER diagrams, relational algebra, functional dependencies, 1NF to BCNF decomposition, and indexing basics.',
-        body_text:
-          'Key revision takeaways:\n\n1. Lossless-join decomposition check: R1 intersect R2 must be a superkey of R1 or R2.\n2. BCNF strictly requires X -> Y to have X as a superkey.\n3. 3NF guarantees both lossless join and dependency preservation.\n4. B+ Trees keep data pointers at leaf nodes linked sequentially for fast range queries.',
-        helpful_count: 14,
-        created_at: ago(2),
-        file: {
-          name: 'CS403PC_DBMS_Units_1_to_3_Notes.pdf',
-          ext: '.pdf',
-          blob: buildSamplePdfBlob(
-            'Database Management Systems (CS403PC)',
-            'CSE  |  R22  |  Semester IV  |  Sample Revision Notes (Units 1-3)',
-            [
-              '# Unit I: ER Modelling & Relational Basics',
-              '- Entity sets, weak entities, total vs partial participation, cardinality ratios.',
-              '- Mapping ER diagrams to relational schemas and integrity constraints.',
-              '',
-              '# Unit II: Relational Algebra & SQL',
-              '- Selection, Projection, Union, Set Difference, Cartesian Product, Division.',
-              '- Triggers, views, correlated subqueries, GROUP BY / HAVING order.',
-              '',
-              '# Unit III: Schema Refinement & Normalization',
-              '- Attribute closure (X+) and canonical minimal cover.',
-              '- 1NF, 2NF, 3NF, and BCNF decomposition rules.',
-            ]
-          ),
-        },
-      },
-      {
-        id: 'sample-os-paper',
-        title: 'Operating Systems Semester End Question Paper - R22 Pattern',
-        category: 'exam-papers',
-        department: 'CSE',
-        regulation: 'R22',
-        semester: 4,
-        subject_code: 'CS402PC',
-        subject_name: 'Operating Systems',
-        exam_type: 'Semester End',
-        exam_year: 2025,
-        description:
-          'Sample Part-A short answers and Part-B essay layout covering CPU scheduling, deadlocks, paging, and disk scheduling.',
-        body_text:
-          'Format reminder: Part A has 10 short questions. Part B has 5 either-or unit questions. Practice Banker algorithm tables and page-fault counts.',
-        helpful_count: 19,
-        created_at: ago(5),
-        file: {
-          name: 'CS402PC_OS_SemEnd_2025_Sample.pdf',
-          ext: '.pdf',
-          blob: buildSamplePdfBlob(
-            'Operating Systems (CS402PC) - Model Paper',
-            'CSE  |  R22  |  Semester IV  |  3 Hours, Max 60 Marks',
-            [
-              '# Part A (Short Answer Questions)',
-              '1. Distinguish between preemptive and non-preemptive CPU scheduling.',
-              '2. State the four Coffman conditions for deadlock.',
-              '3. Explain Belady anomaly and which algorithm exhibits it.',
-              '4. Compare internal and external fragmentation.',
-              '',
-              '# Part B (Unit-Wise Essay Questions)',
-              'Unit I: Compare monolithic, layered, and microkernel architectures.',
-              'Unit II: Compute avg waiting time for RR (q=3), SRTF, and Priority.',
-              'Unit III: Solve Banker safety algorithm with a safe sequence.',
-              'Unit IV: Compare FIFO, LRU, and Optimal page replacement faults.',
-            ]
-          ),
-        },
-      },
-      {
-        id: 'sample-daa-mid2',
-        title: 'Design & Analysis of Algorithms — Mid-2 Preparation Sheet',
-        category: 'exam-papers',
-        department: 'CSE (AI & ML)',
-        regulation: 'R22',
-        semester: 4,
-        subject_code: 'AM401PC',
-        subject_name: 'Design and Analysis of Algorithms',
-        exam_type: 'Mid-2',
-        exam_year: 2026,
-        description:
-          'Dynamic programming, backtracking, and branch-and-bound practice problems compiled for Mid-2 revision.',
-        body_text:
-          'Focus topics:\n- 0/1 Knapsack DP table vs Greedy Fractional Knapsack\n- Matrix Chain Multiplication recurrence\n- N-Queens & Graph Coloring state-space tree\n- P, NP, NP-Complete, NP-Hard reductions',
-        helpful_count: 11,
-        created_at: ago(7),
-        file: {
-          name: 'DAA_Mid2_Important_Problems.md',
-          ext: '.md',
-          blob: new Blob(
-            [
-              '# DAA Mid-2 Revision Checklist\n\n## Dynamic Programming\n- 0/1 Knapsack DP table\n- OBST cost matrix\n- Floyd-Warshall O(V^3)\n\n## Backtracking\n- 4-Queens / 8-Queens bounding function\n- Sum of Subsets pruning\n',
-            ],
-            { type: 'text/markdown; charset=utf-8' }
-          ),
-        },
-      },
-      {
-        id: 'sample-de-lab',
-        title: 'Digital Logic & Computer Organization Lab Manual Summary',
-        category: 'lab-manuals',
-        department: 'ECE',
-        regulation: 'R24',
-        semester: 3,
-        subject_code: 'EC305PC',
-        subject_name: 'Digital Electronics Lab',
-        description:
-          'Concise pinout checklist, IC numbers, truth-table verification list, and viva questions.',
-        body_text:
-          'IC Quick Sheet:\n- 7400: Quad NAND | 7402: Quad NOR | 7404: Hex NOT\n- 7408: Quad AND | 7432: Quad OR | 7486: Quad XOR\n- 7474: Dual D Flip-Flop | 7476: Dual JK Flip-Flop',
-        helpful_count: 9,
-        created_at: ago(11),
-      },
-      {
-        id: 'sample-maths-sheet',
-        title: 'Engineering Mathematics-I Formula Sheet (Matrices & Calculus)',
-        category: 'notes',
-        department: 'Freshman (1st Yr)',
-        regulation: 'R24',
-        semester: 1,
-        subject_code: 'MA101BS',
-        subject_name: 'Matrices and Calculus',
-        description:
-          'Quick last-minute formulas for eigenvalues, Cayley-Hamilton theorem, MVT, Beta-Gamma functions, and multiple integrals.',
-        body_text:
-          'Beta-Gamma identity: B(m, n) = Gamma(m) * Gamma(n) / Gamma(m + n), and Gamma(1/2) = sqrt(pi).',
-        helpful_count: 24,
-        created_at: ago(14),
-        file: {
-          name: 'MA101BS_Formula_Digest.pdf',
-          ext: '.pdf',
-          blob: buildSamplePdfBlob(
-            'Matrices & Calculus (MA101BS) Formula Sheet',
-            'Freshman Engineering  |  R24  |  Semester I',
-            [
-              '# Matrices & Linear Systems',
-              '- Consistent iff Rank(A) = Rank([A|B]); unique iff Rank = n.',
-              '- Cayley-Hamilton: every square matrix satisfies its characteristic eqn.',
-              '',
-              '# Calculus & Beta-Gamma',
-              '- Rolle & Lagrange Mean Value Theorems.',
-              '- Gamma(n+1) = n * Gamma(n), Gamma(1/2) = sqrt(pi).',
-            ]
-          ),
-        },
-      },
-      {
-        id: 'sample-study-info',
-        title: 'Exam Prep Checklist & Open Study Resources',
-        category: 'study-info',
-        department: 'All Departments',
-        regulation: 'R24',
-        semester: 1,
-        subject_code: 'INFO',
-        subject_name: 'General Academic Information',
-        description:
-          'How to organize unit revision, past paper practice, and safe zero-PII note sharing.',
-        body_text:
-          'Study safely on SharingDock:\n- Never upload documents containing phone numbers, addresses, or ID scans.\n- Only the original uploader can edit or delete their uploaded files.\n- Use the Saved tab to bookmark resources for finals week.',
-        external_url: 'https://nptel.ac.in/',
-        helpful_count: 16,
-        created_at: ago(1),
-      },
-    ];
-
-    for (const s of samples) {
-      await putRecord('resources', {
-        id: s.id,
-        owner_id: systemId,
-        title: s.title,
-        category: s.category,
-        department: s.department,
-        regulation: s.regulation,
-        semester: s.semester,
-        subject_code: s.subject_code || '',
-        subject_name: s.subject_name || '',
-        exam_type: s.exam_type || '',
-        exam_year: s.exam_year || null,
-        description: s.description || '',
-        body_text: s.body_text || '',
-        external_url: s.external_url || '',
-        helpful_count: s.helpful_count || 0,
-        created_at: s.created_at,
-        updated_at: s.created_at,
-      });
-
-      if (s.file) {
-        await putRecord('files', {
-          id: `file-${s.id}`,
-          resource_id: s.id,
-          owner_id: systemId,
-          display_name: s.file.name,
-          mime_type: s.file.blob.type,
-          ext: s.file.ext,
-          size_bytes: s.file.blob.size,
-          metadata_stripped: false,
-          blob: s.file.blob,
-          created_at: s.created_at,
-        });
+    for (const r of resources) {
+      if (r.owner_id === LEGACY_SYSTEM_ID || String(r.id).startsWith('sample-')) {
+        await deleteRecord('resources', r.id);
       }
     }
+    for (const f of files) {
+      if (f.owner_id === LEGACY_SYSTEM_ID || String(f.resource_id).startsWith('sample-')) {
+        await deleteRecord('files', f.id);
+      }
+    }
+    for (const b of bookmarks) {
+      if (String(b.resource_id).startsWith('sample-')) {
+        await deleteRecord('bookmarks', b.key);
+      }
+    }
+    for (const v of votes) {
+      if (String(v.resource_id).startsWith('sample-')) {
+        await deleteRecord('helpful_votes', v.key);
+      }
+    }
+    await deleteRecord('accounts', LEGACY_SYSTEM_ID);
   })();
-  return seedPromise;
+  return cleanupPromise;
 }
 
 async function getCurrentUser() {
@@ -1038,8 +791,7 @@ export const localEngine = {
     else await putRecord('helpful_votes', { key, user_id: user.id, resource_id: id });
     const votes = (await getAllRecords('helpful_votes')).filter((v) => v.resource_id === id);
     const r = await getRecord('resources', id);
-    const baseSeed = r?.id?.startsWith('sample-') ? r.helpful_count - (existing ? 1 : -1) : votes.length;
-    const nextCount = r?.id?.startsWith('sample-') ? Math.max(0, baseSeed) : votes.length;
+    const nextCount = votes.length;
     if (r) await putRecord('resources', { ...r, helpful_count: nextCount });
     return { ok: true, isHelpful: !existing, helpfulCount: nextCount };
   },

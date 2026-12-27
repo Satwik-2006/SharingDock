@@ -329,7 +329,13 @@ export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, s
           'div',
           { class: 'empty-state' },
           el('div', { class: 'empty-icon' }, icon('book', 'icon-lg')),
-          el('h2', { class: 'empty-title' }, 'No resources match this view'),
+          el(
+            'h2',
+            { class: 'empty-title' },
+            counts.all === 0 && !hasFilter && filters.tab === 'all'
+              ? 'No study materials yet'
+              : 'No resources match this view'
+          ),
           el(
             'p',
             { class: 'empty-desc' },
@@ -337,7 +343,9 @@ export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, s
               ? 'You have not shared any study material yet. Publish your first notes or question paper.'
               : filters.tab === 'saved'
                 ? 'Bookmark helpful notes and exam papers so they stay ready before exams.'
-                : 'Try adjusting your department, regulation, or search terms — or share a new resource.'
+                : counts.all === 0 && !hasFilter && filters.tab === 'all'
+                  ? 'Upload notes, previous exam papers, lab manuals, or study info to get started.'
+                  : 'Try adjusting your department, regulation, or search terms — or share a new resource.'
           ),
           el(
             'button',
