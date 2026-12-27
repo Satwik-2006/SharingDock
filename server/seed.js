@@ -5,7 +5,7 @@ import { openDatabase } from './db.js';
 import { createLocalStorage } from './storage.js';
 
 /**
- * Minimal pure-JS PDF 1.4 generator so seeded MLRITM notes and question papers
+ * Minimal pure-JS PDF 1.4 generator so seeded study notes and question papers
  * render crisply inside the built-in PDF preview drawer with zero external deps.
  */
 function buildSamplePdf(title, subtitle, lines) {
@@ -49,7 +49,7 @@ function buildSamplePdf(title, subtitle, lines) {
   ops.push('0.47 0.51 0.55 rg');
   ops.push('/F1 8.5 Tf');
   ops.push('ET');
-  ops.push('BT /F1 8.5 Tf 48 42 Td (SharingDock MLRITM Study Archive  |  Sample reference document  |  Zero personal data stored) Tj ET');
+  ops.push('BT /F1 8.5 Tf 48 42 Td (SharingDock Study Archive  |  Sample reference document  |  Zero personal data stored) Tj ET');
 
   const streamContent = ops.join('\n');
   const objects = [
@@ -86,7 +86,7 @@ export async function seedIfEmpty(db, storage) {
 
   db.prepare(
     'INSERT OR IGNORE INTO accounts (id, alias, is_system, created_at) VALUES (?, ?, 1, ?)'
-  ).run(systemOwnerId, 'MLR-Archive', daysAgo(45));
+  ).run(systemOwnerId, 'Archive-Curator', daysAgo(45));
 
   const samples = [
     {
@@ -113,7 +113,7 @@ export async function seedIfEmpty(db, storage) {
           mimeType: 'application/pdf',
           buffer: buildSamplePdf(
             'Database Management Systems (CS403PC)',
-            'MLRITM  |  CSE  |  R22  |  Semester IV  |  Sample Revision Notes (Units 1-3)',
+            'CSE  |  R22  |  Semester IV  |  Sample Revision Notes (Units 1-3)',
             [
               '# Unit I: ER Modelling & Relational Basics',
               '- Entity sets, weak entities, total vs partial participation, cardinality ratios.',
@@ -163,7 +163,7 @@ export async function seedIfEmpty(db, storage) {
           mimeType: 'application/pdf',
           buffer: buildSamplePdf(
             'Operating Systems (CS402PC) - Model Sem Paper',
-            'MLRITM  |  CSE  |  R22  |  Semester IV  |  Exam Pattern: 3 Hours, Max 60 Marks',
+            'CSE  |  R22  |  Semester IV  |  Exam Pattern: 3 Hours, Max 60 Marks',
             [
               '# Part A (Short Answer Questions)',
               '1. Distinguish between preemptive and non-preemptive CPU scheduling.',
@@ -257,7 +257,7 @@ export async function seedIfEmpty(db, storage) {
           mimeType: 'application/pdf',
           buffer: buildSamplePdf(
             'Matrices & Calculus (MA101BS) Formula Sheet',
-            'MLRITM  |  Freshman Engineering (1st Year)  |  R24  |  Semester I',
+            'Freshman Engineering (1st Year)  |  R24  |  Semester I',
             [
               '# Matrices & Linear Systems',
               '- Rank(A) = number of non-zero rows in echelon form.',
@@ -314,7 +314,7 @@ export async function seedIfEmpty(db, storage) {
       ],
     },
     {
-      title: 'Official MLRITM Exam Circulars & Semester Prep Links',
+      title: 'Exam Prep Checklist & Open Study Resources',
       category: 'study-info',
       department: 'All Departments',
       regulation: 'R24',
@@ -324,10 +324,10 @@ export async function seedIfEmpty(db, storage) {
       examType: '',
       examYear: null,
       description:
-        'Bookmark list of official MLRITM examination portal notices, CBT timetable updates, and central library digital resource reminders.',
+        'How to organize unit revision, past paper practice, and safe zero-PII note sharing with open courseware links.',
       bodyText:
-        'How to use SharingDock safely:\n- Never upload documents containing student phone numbers, addresses, hall-ticket personal sheets, or ID scans.\n- Always double-check final exam timetables directly on the official MLRITM website before your exam day.\n- Use your own uploads tab to keep your study notes updated for juniors.',
-      externalUrl: 'https://www.mlritm.ac.in/',
+        'How to use SharingDock safely:\n- Never upload documents containing phone numbers, addresses, personal ID sheets, or scans.\n- Always double-check final exam schedules from your official notice board before exam day.\n- Use your own uploads tab to keep your study notes updated for others.',
+      externalUrl: 'https://nptel.ac.in/',
       helpfulCount: 16,
       createdAt: daysAgo(1),
       files: [],
@@ -396,6 +396,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const db = openDatabase(config.dbPath);
   const storage = createLocalStorage(config.uploadDir);
   const didSeed = await seedIfEmpty(db, storage);
-  console.log(didSeed ? 'Seeded sample MLRITM archive resources.' : 'Archive already has resources; skipped seeding.');
+  console.log(didSeed ? 'Seeded sample archive resources.' : 'Archive already has resources; skipped seeding.');
   db.close();
 }

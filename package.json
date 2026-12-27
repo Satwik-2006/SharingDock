@@ -1,7 +1,7 @@
 {
-  "name": "sharingdock-mlritm",
+  "name": "sharingdock",
   "version": "1.0.0",
-  "description": "Zero-PII academic notes, exam papers, and study archive for MLRITM students",
+  "description": "Zero-PII academic notes, exam papers, and study archive",
   "main": "index.js",
   "directories": {
     "test": "test"

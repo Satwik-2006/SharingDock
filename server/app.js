@@ -750,7 +750,7 @@ export function createApp({ config, db, storage, mailer }) {
     }
   });
 
-  // ---- Study Archive (all routes strictly require verified MLRITM auth) ----
+  // ---- Study Archive (all routes strictly require authenticated session) ----
 
   app.get('/api/resources', requireAuth, (req, res) => {
     const clauses = [];

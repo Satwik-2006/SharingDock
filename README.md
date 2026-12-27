@@ -7,7 +7,7 @@ Open-access, zero-PII academic study dock for sharing lecture notes, previous ex
 
 ## Key Features
 
-- **Open to Everyone:** Any valid email address can register and sign in (no college-domain lock by default). Set `ALLOWED_EMAIL_DOMAIN=mlritm.ac.in` in `.env` if you ever want to restrict access to a specific domain again.
+- **Open to Everyone:** Any valid email address can register and sign in (no domain lock by default). Set `ALLOWED_EMAIL_DOMAIN=example.edu` in `.env` if you ever want to restrict access to a specific domain.
 - **Zero Personal Information Stored:**
   - Raw emails are **never persisted** in the database, sessions, or logs — only a keyed HMAC-SHA256 hash (`email_hash`) is stored (SHA-256 in static browser-local mode).
   - No names, phone numbers, roll numbers, IP addresses, or user-agents are stored.
@@ -48,7 +48,7 @@ npm run seed   # Seed sample study archive resources manually
 
 1. Deploy `main` using `Dockerfile` or `render.yaml` (listens on `PORT=8080`, non-root `node` user).
 2. Set `AUTH_PEPPER` (`openssl rand -hex 32`), `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`, and optional `SMTP_*` variables (see `.env.example`).
-3. Optional: set `ALLOWED_EMAIL_DOMAIN=mlritm.ac.in` to restrict accounts back to a single domain.
+3. Optional: set `ALLOWED_EMAIL_DOMAIN=example.edu` to restrict accounts to a single domain.
 4. To connect a static GitHub Pages frontend to your hosted backend URL, define `window.SHARINGDOCK_API_BASE = "https://your-backend-url"` before loading `js/app.js`.
 
 ---

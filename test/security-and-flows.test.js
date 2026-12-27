@@ -156,7 +156,7 @@ describe('SharingDock security & functional flows', () => {
   it('blocks personal info patterns in anonymous study handles', async () => {
     const withEmail = await studentA.req('/api/auth/register', {
       method: 'POST',
-      json: { email: emailA, password: passA, alias: 'bob@mlritm.ac.in' },
+      json: { email: emailA, password: passA, alias: 'bob@example.com' },
     });
     assert.equal(withEmail.status, 400);
 

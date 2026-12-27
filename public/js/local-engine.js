@@ -496,7 +496,7 @@ async function ensureSeeded() {
           'How to organize unit revision, past paper practice, and safe zero-PII note sharing.',
         body_text:
           'Study safely on SharingDock:\n- Never upload documents containing phone numbers, addresses, or ID scans.\n- Only the original uploader can edit or delete their uploaded files.\n- Use the Saved tab to bookmark resources for finals week.',
-        external_url: 'https://www.mlritm.ac.in/',
+        external_url: 'https://nptel.ac.in/',
         helpful_count: 16,
         created_at: ago(1),
       },
