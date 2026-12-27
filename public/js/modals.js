@@ -1,5 +1,5 @@
-import { api } from './api.js';
-import { el, formatBytes, icon } from './constants.js';
+import { api } from './api.js?v=3';
+import { el, formatBytes, icon } from './constants.js?v=3';
 
 function closeOnOverlay(overlay, onClose) {
   overlay.addEventListener('click', (e) => {

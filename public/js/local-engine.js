@@ -258,11 +258,13 @@ function sanitizeFilename(name) {
 }
 
 const LEGACY_SYSTEM_ID = '00000000-0000-4000-8000-000000000001';
+const CLEAN_FLAG_KEY = 'sharingdock_clean_v3';
 let cleanupPromise = null;
 
 async function ensureSeeded() {
   if (cleanupPromise) return cleanupPromise;
   cleanupPromise = (async () => {
+    const wipeAllExisting = localStorage.getItem(CLEAN_FLAG_KEY) !== '1';
     const [resources, files, bookmarks, votes] = await Promise.all([
       getAllRecords('resources'),
       getAllRecords('files'),
@@ -271,26 +273,34 @@ async function ensureSeeded() {
     ]);
 
     for (const r of resources) {
-      if (r.owner_id === LEGACY_SYSTEM_ID || String(r.id).startsWith('sample-')) {
+      if (wipeAllExisting || r.owner_id === LEGACY_SYSTEM_ID || String(r.id).startsWith('sample-')) {
         await deleteRecord('resources', r.id);
       }
     }
     for (const f of files) {
-      if (f.owner_id === LEGACY_SYSTEM_ID || String(f.resource_id).startsWith('sample-')) {
+      if (wipeAllExisting || f.owner_id === LEGACY_SYSTEM_ID || String(f.resource_id).startsWith('sample-')) {
         await deleteRecord('files', f.id);
       }
     }
     for (const b of bookmarks) {
-      if (String(b.resource_id).startsWith('sample-')) {
+      if (wipeAllExisting || String(b.resource_id).startsWith('sample-')) {
         await deleteRecord('bookmarks', b.key);
       }
     }
     for (const v of votes) {
-      if (String(v.resource_id).startsWith('sample-')) {
+      if (wipeAllExisting || String(v.resource_id).startsWith('sample-')) {
         await deleteRecord('helpful_votes', v.key);
       }
     }
     await deleteRecord('accounts', LEGACY_SYSTEM_ID);
+
+    if (wipeAllExisting) {
+      for (const url of blobUrlCache.values()) {
+        URL.revokeObjectURL(url);
+      }
+      blobUrlCache.clear();
+      localStorage.setItem(CLEAN_FLAG_KEY, '1');
+    }
   })();
   return cleanupPromise;
 }

@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { api } from './api.js?v=3';
 import {
   CATEGORY_LABELS,
   brandLockup,
@@ -8,8 +8,8 @@ import {
   icon,
   initialsFromAlias,
   romanSem,
-} from './constants.js';
-import { openAccountModal, openConfirmDeleteModal, openResourceModal } from './modals.js';
+} from './constants.js?v=3';
+import { openAccountModal, openConfirmDeleteModal, openResourceModal } from './modals.js?v=3';
 
 export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, showToast }) {
   let user = initialUser;

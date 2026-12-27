@@ -1,5 +1,5 @@
-import { api } from './api.js';
-import { brandLockup, el, icon } from './constants.js';
+import { api } from './api.js?v=3';
+import { brandLockup, el, icon } from './constants.js?v=3';
 
 function isValidEmailInput(value, allowedDomain) {
   const v = value.trim().toLowerCase();

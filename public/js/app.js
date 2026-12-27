@@ -1,7 +1,7 @@
-import { api } from './api.js';
-import { renderArchiveView } from './archive-view.js';
-import { renderAuthView } from './auth-view.js';
-import { el, icon } from './constants.js';
+import { api } from './api.js?v=3';
+import { renderArchiveView } from './archive-view.js?v=3';
+import { renderAuthView } from './auth-view.js?v=3';
+import { el, icon } from './constants.js?v=3';
 
 const appRoot = document.getElementById('app');
 const modalRoot = document.getElementById('modal-root');

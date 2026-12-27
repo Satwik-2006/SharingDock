@@ -1,4 +1,4 @@
-import { localEngine } from './local-engine.js';
+import { localEngine } from './local-engine.js?v=3';
 
 const CSRF_HEADER = { 'X-Requested-With': 'SharingDock' };
 const API_BASE = String(window.SHARINGDOCK_API_BASE || '').replace(/\/$/, '');
