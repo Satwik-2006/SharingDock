@@ -1,6 +1,6 @@
 import { api } from './api.js?v=4';
 import { renderArchiveView } from './archive-view.js?v=4';
-import { renderAuthView } from './auth-view.js?v=4';
+import { renderAuthView } from './auth-view.js?v=5';
 import { el, icon } from './constants.js?v=4';
 
 // Register Service Worker on web origins (skip inside bundled Android APK WebView).

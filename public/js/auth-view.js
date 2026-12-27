@@ -1,8 +1,7 @@
 import { api } from './api.js?v=4';
 import { brandLockup, el, icon } from './constants.js?v=4';
 
-const APK_DOWNLOAD_URL =
-  'https://github.com/Satwik-2006/SharingDock/releases/latest/download/SharingDock.apk';
+const APK_DOWNLOAD_URL = './download/SharingDock.apk';
 
 function isValidEmailInput(value, allowedDomain) {
   const v = value.trim().toLowerCase();
@@ -133,8 +132,7 @@ export function renderAuthView({
           {
             href: APK_DOWNLOAD_URL,
             class: 'apk-link',
-            target: '_blank',
-            rel: 'noopener noreferrer',
+            download: 'SharingDock.apk',
           },
           icon('download', 'icon-sm'),
           'Download Android app (.apk)'

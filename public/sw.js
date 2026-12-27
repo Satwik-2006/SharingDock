@@ -1,14 +1,14 @@
-const CACHE_NAME = 'sharingdock-shell-v4';
+const CACHE_NAME = 'sharingdock-shell-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/styles.css?v=4',
-  './js/app.js?v=4',
+  './js/app.js?v=5',
   './js/api.js?v=4',
   './js/local-engine.js?v=4',
   './js/archive-view.js?v=4',
-  './js/auth-view.js?v=4',
+  './js/auth-view.js?v=5',
   './js/constants.js?v=4',
   './js/modals.js?v=4',
   './assets/study-hall.jpg',
