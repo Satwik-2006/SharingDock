@@ -229,14 +229,19 @@ export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, s
       el(
         'div',
         null,
-        el('h1', { class: 'archive-title' }, 'MLRITM Study Archive'),
+        el('h1', { class: 'archive-title' }, 'Study Archive'),
         el(
           'p',
           { class: 'archive-desc' },
-          'Notes, previous exam papers, lab manuals, and study updates shared by students. Every upload is editable only by its original uploader.'
+          'Notes, previous exam papers, lab manuals, and study updates. Every upload is editable only by its original uploader.'
         )
       ),
-      el('div', { class: 'privacy-pill' }, icon('shield', 'icon-sm'), 'Zero personal info stored')
+      el(
+        'div',
+        { class: 'privacy-pill' },
+        icon('shield', 'icon-sm'),
+        meta.localMode ? 'Browser-local mode · zero PII' : 'Zero personal info stored'
+      )
     ),
     categoryStrip,
     filterBar,
@@ -249,8 +254,16 @@ export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, s
     el(
       'div',
       { class: 'archive-footer-inner' },
-      el('span', null, `SharingDock · Restricted to @${meta.allowedDomain}`),
-      el('span', null, 'Uploader-locked edits · Credentials isolated · EXIF stripped')
+      el(
+        'span',
+        null,
+        meta.localMode
+          ? 'SharingDock · Browser-local storage (deploy server on main to share across devices)'
+          : meta.allowedDomain
+            ? `SharingDock · Restricted to @${meta.allowedDomain}`
+            : 'SharingDock · Open to all users'
+      ),
+      el('span', null, 'Uploader-locked edits · Credentials isolated · built by sage')
     )
   );
 
@@ -507,35 +520,45 @@ export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, s
       );
 
       if (file.ext === '.pdf') {
-        previewMount.replaceChildren(
-          el('div', { class: 'section-label' }, `Preview · ${file.displayName}`),
-          el(
-            'div',
-            { class: 'preview-stage' },
-            el('iframe', {
-              class: 'preview-iframe',
-              src: `/api/files/${encodeURIComponent(file.id)}?inline=1`,
-              title: file.displayName,
-            })
-          )
-        );
+        try {
+          const url = await api.getFileUrl(file.id, { inline: true });
+          previewMount.replaceChildren(
+            el('div', { class: 'section-label' }, `Preview · ${file.displayName}`),
+            el(
+              'div',
+              { class: 'preview-stage' },
+              el('iframe', {
+                class: 'preview-iframe',
+                src: url,
+                title: file.displayName,
+              })
+            )
+          );
+        } catch (err) {
+          previewMount.replaceChildren(el('div', { class: 'callout callout-error' }, err.message));
+        }
       } else if (['.png', '.jpg', '.jpeg', '.webp'].includes(file.ext)) {
-        previewMount.replaceChildren(
-          el(
-            'div',
-            { class: 'section-label' },
-            `Preview · ${file.displayName}${file.metadataStripped ? ' (EXIF stripped)' : ''}`
-          ),
-          el(
-            'div',
-            { class: 'preview-stage' },
-            el('img', {
-              class: 'preview-image',
-              src: `/api/files/${encodeURIComponent(file.id)}?inline=1`,
-              alt: file.displayName,
-            })
-          )
-        );
+        try {
+          const url = await api.getFileUrl(file.id, { inline: true });
+          previewMount.replaceChildren(
+            el(
+              'div',
+              { class: 'section-label' },
+              `Preview · ${file.displayName}${file.metadataStripped ? ' (EXIF stripped)' : ''}`
+            ),
+            el(
+              'div',
+              { class: 'preview-stage' },
+              el('img', {
+                class: 'preview-image',
+                src: url,
+                alt: file.displayName,
+              })
+            )
+          );
+        } catch (err) {
+          previewMount.replaceChildren(el('div', { class: 'callout callout-error' }, err.message));
+        }
       } else {
         try {
           const text = await api.fetchFileText(file.id);
@@ -595,11 +618,23 @@ export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, s
               )
             : null,
           el(
-            'a',
+            'button',
             {
-              href: `/api/files/${encodeURIComponent(f.id)}`,
+              type: 'button',
               class: 'btn btn-primary btn-sm',
-              download: f.displayName,
+              onClick: async () => {
+                try {
+                  const url = await api.getFileUrl(f.id, { inline: false });
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = f.displayName;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                } catch (err) {
+                  showToast(err.message, 'error');
+                }
+              },
             },
             icon('download', 'icon-sm'),
             'Download'

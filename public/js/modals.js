@@ -488,8 +488,16 @@ export function openAccountModal({ modalRoot, user, meta, onUserUpdated, onLogge
         el(
           'div',
           null,
-          el('div', { class: 'meta-label' }, 'Verified domain'),
-          el('div', { class: 'meta-value' }, `@${meta.allowedDomain} (email not stored)`)
+          el('div', { class: 'meta-label' }, meta.localMode ? 'Storage mode' : 'Account privacy'),
+          el(
+            'div',
+            { class: 'meta-value' },
+            meta.localMode
+              ? 'Browser-local (IndexedDB · email hashed)'
+              : meta.allowedDomain
+                ? `@${meta.allowedDomain} (email not stored)`
+                : 'Open access (email not stored)'
+          )
         ),
         el(
           'button',

@@ -35,7 +35,7 @@ function mountAuth(action = { mode: 'login', token: null }) {
     activeArchive = null;
   }
   modalRoot.replaceChildren();
-  document.title = 'Sign in — SharingDock MLRITM';
+  document.title = 'Sign in — SharingDock';
   const view = renderAuthView({
     meta,
     initialMode: action.mode,
@@ -52,7 +52,7 @@ function mountAuth(action = { mode: 'login', token: null }) {
 function mountArchive(user) {
   if (activeArchive) activeArchive.destroy();
   modalRoot.replaceChildren();
-  document.title = 'SharingDock — MLRITM Study Archive';
+  document.title = 'SharingDock — Study Archive';
   activeArchive = renderArchiveView({
     meta,
     initialUser: user,

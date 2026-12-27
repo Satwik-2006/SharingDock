@@ -76,8 +76,8 @@ describe('SharingDock security & functional flows', () => {
   let uploadedPdfFileId;
   let uploadedJpegStorageKey;
 
-  const emailA = 'student.alpha@mlritm.ac.in';
-  const emailB = 'student.beta@mlritm.ac.in';
+  const emailA = 'student.alpha@gmail.com';
+  const emailB = 'peer.beta@outlook.com';
   const passA = 'CampusStudy2026';
   const passB = 'NotesDock2026';
 
@@ -88,6 +88,7 @@ describe('SharingDock security & functional flows', () => {
         DATA_DIR: tmpDir,
         NODE_ENV: 'development',
         COOKIE_SECURE: 'false',
+        ALLOWED_EMAIL_DOMAIN: '',
         REQUIRE_EMAIL_VERIFICATION: 'true',
         DEV_PREVIEW_LINKS: 'true',
       }),
@@ -135,27 +136,20 @@ describe('SharingDock security & functional flows', () => {
     assert.equal(res.status, 403);
   });
 
-  it('rejects non-MLRITM email domains on both register and login', async () => {
-    const blockedEmails = [
-      'outsider@gmail.com',
-      'user@mlrit.ac.in',
-      'spoof@sub.mlritm.ac.in',
-      'spoof@mlritm.ac.in.evil.com',
-      'bad@@mlritm.ac.in',
-      'no-domain',
-    ];
-    for (const bad of blockedEmails) {
+  it('rejects malformed email addresses while allowing any valid domain', async () => {
+    const malformed = ['bad@@gmail.com', 'no-domain', 'user@localhost', 'a..b@gmail.com', '@gmail.com'];
+    for (const bad of malformed) {
       const reg = await studentA.req('/api/auth/register', {
         method: 'POST',
         json: { email: bad, password: passA },
       });
-      assert.equal(reg.status, 403, `register should reject ${bad}`);
+      assert.equal(reg.status, 400, `register should reject ${bad}`);
 
       const login = await studentA.req('/api/auth/login', {
         method: 'POST',
         json: { email: bad, password: passA },
       });
-      assert.equal(login.status, 403, `login should reject ${bad}`);
+      assert.equal(login.status, 400, `login should reject ${bad}`);
     }
   });
 

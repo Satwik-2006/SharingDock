@@ -184,7 +184,7 @@ export function brandLockup() {
       'div',
       { class: 'brand-text' },
       el('span', { class: 'brand-name' }, 'SharingDock'),
-      el('span', { class: 'brand-sub' }, 'MLRITM Archive')
+      el('span', { class: 'brand-sub' }, 'Study Archive')
     )
   );
 }

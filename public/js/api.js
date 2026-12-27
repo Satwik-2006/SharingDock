@@ -1,4 +1,9 @@
+import { localEngine } from './local-engine.js';
+
 const CSRF_HEADER = { 'X-Requested-With': 'SharingDock' };
+const API_BASE = String(window.SHARINGDOCK_API_BASE || '').replace(/\/$/, '');
+
+let useLocalMode = false;
 
 export class ApiError extends Error {
   constructor(message, status, payload = null) {
@@ -20,7 +25,7 @@ async function request(url, { method = 'GET', json = undefined, body = undefined
     payloadBody = JSON.stringify(json);
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(`${API_BASE}${url}`, {
     method,
     headers,
     body: payloadBody,
@@ -38,30 +43,72 @@ async function request(url, { method = 'GET', json = undefined, body = undefined
 }
 
 export const api = {
-  getMeta: () => request('/api/meta'),
-  me: () => request('/api/auth/me'),
+  isLocalMode: () => useLocalMode,
 
-  register: (payload) => request('/api/auth/register', { method: 'POST', json: payload }),
-  verifyEmail: (token) => request('/api/auth/verify', { method: 'POST', json: { token } }),
+  getMeta: async () => {
+    // Detect static hosting (e.g. GitHub Pages) automatically when no backend API responds.
+    if (!API_BASE && /(^|\.)github\.io$/i.test(location.hostname)) {
+      useLocalMode = true;
+      return localEngine.getMeta();
+    }
+    try {
+      const meta = await request('/api/meta');
+      useLocalMode = false;
+      return meta;
+    } catch {
+      useLocalMode = true;
+      return localEngine.getMeta();
+    }
+  },
+
+  me: () => (useLocalMode ? localEngine.me() : request('/api/auth/me')),
+  register: (payload) =>
+    useLocalMode
+      ? localEngine.register(payload)
+      : request('/api/auth/register', { method: 'POST', json: payload }),
+  verifyEmail: (token) =>
+    useLocalMode
+      ? localEngine.verifyEmail(token)
+      : request('/api/auth/verify', { method: 'POST', json: { token } }),
   resendVerification: (email) =>
-    request('/api/auth/resend-verification', { method: 'POST', json: { email } }),
-  login: (payload) => request('/api/auth/login', { method: 'POST', json: payload }),
-  logout: () => request('/api/auth/logout', { method: 'POST', json: {} }),
+    useLocalMode
+      ? localEngine.resendVerification(email)
+      : request('/api/auth/resend-verification', { method: 'POST', json: { email } }),
+  login: (payload) =>
+    useLocalMode
+      ? localEngine.login(payload)
+      : request('/api/auth/login', { method: 'POST', json: payload }),
+  logout: () =>
+    useLocalMode
+      ? localEngine.logout()
+      : request('/api/auth/logout', { method: 'POST', json: {} }),
   forgotPassword: (email) =>
-    request('/api/auth/forgot-password', { method: 'POST', json: { email } }),
+    useLocalMode
+      ? localEngine.forgotPassword(email)
+      : request('/api/auth/forgot-password', { method: 'POST', json: { email } }),
   resetPassword: (token, password) =>
-    request('/api/auth/reset-password', { method: 'POST', json: { token, password } }),
+    useLocalMode
+      ? localEngine.resetPassword(token, password)
+      : request('/api/auth/reset-password', { method: 'POST', json: { token, password } }),
 
-  updateAlias: (alias) => request('/api/account/alias', { method: 'PATCH', json: { alias } }),
+  updateAlias: (alias) =>
+    useLocalMode
+      ? localEngine.updateAlias(alias)
+      : request('/api/account/alias', { method: 'PATCH', json: { alias } }),
   changePassword: (currentPassword, newPassword) =>
-    request('/api/account/password', {
-      method: 'POST',
-      json: { currentPassword, newPassword },
-    }),
+    useLocalMode
+      ? localEngine.changePassword(currentPassword, newPassword)
+      : request('/api/account/password', {
+          method: 'POST',
+          json: { currentPassword, newPassword },
+        }),
   deleteAccount: (password) =>
-    request('/api/account', { method: 'DELETE', json: { password } }),
+    useLocalMode
+      ? localEngine.deleteAccount(password)
+      : request('/api/account', { method: 'DELETE', json: { password } }),
 
   listResources: (params) => {
+    if (useLocalMode) return localEngine.listResources(params);
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params || {})) {
       if (v !== undefined && v !== null && v !== '' && v !== 'all' && v !== false) {
@@ -70,25 +117,47 @@ export const api = {
     }
     return request(`/api/resources?${qs.toString()}`);
   },
-  getResource: (id) => request(`/api/resources/${encodeURIComponent(id)}`),
-  createResource: (formData) => request('/api/resources', { method: 'POST', body: formData }),
+  getResource: (id) =>
+    useLocalMode ? localEngine.getResource(id) : request(`/api/resources/${encodeURIComponent(id)}`),
+  createResource: (formData) =>
+    useLocalMode
+      ? localEngine.createResource(formData)
+      : request('/api/resources', { method: 'POST', body: formData }),
   updateResource: (id, payload) =>
-    request(`/api/resources/${encodeURIComponent(id)}`, { method: 'PATCH', json: payload }),
+    useLocalMode
+      ? localEngine.updateResource(id, payload)
+      : request(`/api/resources/${encodeURIComponent(id)}`, { method: 'PATCH', json: payload }),
   addResourceFiles: (id, formData) =>
-    request(`/api/resources/${encodeURIComponent(id)}/files`, { method: 'POST', body: formData }),
+    useLocalMode
+      ? localEngine.addResourceFiles(id, formData)
+      : request(`/api/resources/${encodeURIComponent(id)}/files`, { method: 'POST', body: formData }),
   deleteResourceFile: (id, fileId) =>
-    request(`/api/resources/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`, {
-      method: 'DELETE',
-    }),
+    useLocalMode
+      ? localEngine.deleteResourceFile(id, fileId)
+      : request(`/api/resources/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`, {
+          method: 'DELETE',
+        }),
   deleteResource: (id) =>
-    request(`/api/resources/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    useLocalMode
+      ? localEngine.deleteResource(id)
+      : request(`/api/resources/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   toggleBookmark: (id) =>
-    request(`/api/resources/${encodeURIComponent(id)}/bookmark`, { method: 'POST', json: {} }),
+    useLocalMode
+      ? localEngine.toggleBookmark(id)
+      : request(`/api/resources/${encodeURIComponent(id)}/bookmark`, { method: 'POST', json: {} }),
   toggleHelpful: (id) =>
-    request(`/api/resources/${encodeURIComponent(id)}/helpful`, { method: 'POST', json: {} }),
+    useLocalMode
+      ? localEngine.toggleHelpful(id)
+      : request(`/api/resources/${encodeURIComponent(id)}/helpful`, { method: 'POST', json: {} }),
+
+  getFileUrl: async (fileId, { inline = false } = {}) => {
+    if (useLocalMode) return localEngine.getFileUrl(fileId);
+    return `${API_BASE}/api/files/${encodeURIComponent(fileId)}${inline ? '?inline=1' : ''}`;
+  },
 
   fetchFileText: async (fileId) => {
-    const res = await fetch(`/api/files/${encodeURIComponent(fileId)}?inline=1`, {
+    if (useLocalMode) return localEngine.fetchFileText(fileId);
+    const res = await fetch(`${API_BASE}/api/files/${encodeURIComponent(fileId)}?inline=1`, {
       credentials: 'same-origin',
     });
     if (!res.ok) throw new ApiError('Could not load file preview.', res.status);

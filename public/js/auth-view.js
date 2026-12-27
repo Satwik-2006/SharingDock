@@ -1,11 +1,17 @@
 import { api } from './api.js';
 import { brandLockup, el, icon } from './constants.js';
 
-function isValidCollegeEmailInput(value, allowedDomain) {
+function isValidEmailInput(value, allowedDomain) {
   const v = value.trim().toLowerCase();
   const parts = v.split('@');
   if (parts.length !== 2) return false;
-  return parts[0].length > 0 && parts[1] === allowedDomain;
+  const [local, domain] = parts;
+  if (!local || !domain || !domain.includes('.') || domain.includes('..')) return false;
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) {
+    return false;
+  }
+  if (allowedDomain && domain !== allowedDomain) return false;
+  return true;
 }
 
 function passwordField(id, labelText, placeholder, autocomplete, required = true) {
@@ -52,18 +58,18 @@ export function renderAuthView({
   onAuthenticated,
   showToast,
 }) {
-  const allowedDomain = meta.allowedDomain || 'mlritm.ac.in';
-  let mode = initialMode; // 'login' | 'register' | 'forgot' | 'verify' | 'reset'
-  let feedback = null; // { kind: 'error' | 'success' | 'info', text, devPreviewUrl?, needsResend? }
+  const allowedDomain = meta.allowedDomain || '';
+  const hasDomainLock = Boolean(allowedDomain);
+  let mode = initialMode;
+  let feedback = null;
 
   const page = el('div', { class: 'auth-page' });
 
-  // Left editorial artwork column
   const hero = el(
     'aside',
     { class: 'auth-hero', 'aria-label': 'About SharingDock' },
     el('img', {
-      src: '/assets/study-hall.jpg',
+      src: './assets/study-hall.jpg',
       alt: 'Sunlit university library reading table with open notebooks and textbooks',
       class: 'auth-hero-img',
     }),
@@ -71,24 +77,28 @@ export function renderAuthView({
     el(
       'div',
       { class: 'auth-hero-content' },
-      el('span', { class: 'auth-hero-kicker' }, 'Marri Laxman Reddy Institute of Technology & Management'),
-      el('h1', { class: 'auth-hero-title' }, 'A quiet, shared study dock for MLRITM students.'),
+      el('span', { class: 'auth-hero-kicker' }, 'SharingDock · Academic Commons'),
+      el('h1', { class: 'auth-hero-title' }, 'A quiet, shared study dock for students.'),
       el(
         'p',
         { class: 'auth-hero-lead' },
-        'Exchange lecture notes, previous exam papers, lab manuals, and study updates across every semester — locked strictly to verified college emails and built with zero personal data storage.'
+        'Share lecture notes, previous exam papers, lab manuals, and study updates across every semester — open to everyone, with uploader-locked edits and zero personal data stored.'
       ),
       el(
         'div',
         { class: 'auth-principles' },
-        el('span', { class: 'auth-principle' }, icon('shield', 'icon-sm'), `@${allowedDomain} only`),
+        el(
+          'span',
+          { class: 'auth-principle' },
+          icon('shield', 'icon-sm'),
+          hasDomainLock ? `@${allowedDomain} only` : 'Open to all users'
+        ),
         el('span', { class: 'auth-principle' }, icon('lock', 'icon-sm'), 'Uploader-only edits'),
         el('span', { class: 'auth-principle' }, icon('check', 'icon-sm'), 'No personal info stored')
       )
     )
   );
 
-  // Right interactive panel
   const cardMount = el('div', { class: 'auth-card-wrap' });
   const panel = el(
     'main',
@@ -97,7 +107,7 @@ export function renderAuthView({
       'div',
       { class: 'auth-panel-top' },
       brandLockup(),
-      el('span', { class: 'domain-chip' }, `@${allowedDomain}`)
+      el('span', { class: 'domain-chip' }, hasDomainLock ? `@${allowedDomain}` : 'Open access')
     ),
     cardMount,
     el(
@@ -145,11 +155,11 @@ export function renderAuthView({
         el(
           'div',
           { class: 'dev-preview-box' },
-          el('strong', null, 'Local preview mode (SMTP not connected yet)'),
+          el('strong', null, 'One-time link preview'),
           el(
             'span',
             null,
-            'Open this one-time link to finish the flow locally. When you connect SMTP or cloud later, this link is sent strictly by email.'
+            'Open this one-time link to complete the flow. When SMTP is configured on a server, this link is sent by email.'
           ),
           el(
             'button',
@@ -158,11 +168,9 @@ export function renderAuthView({
               class: 'btn btn-secondary btn-sm',
               onClick: () => {
                 if (targetHash.startsWith('#verify=')) {
-                  const tok = decodeURIComponent(targetHash.slice('#verify='.length));
-                  triggerVerify(tok);
+                  triggerVerify(decodeURIComponent(targetHash.slice('#verify='.length)));
                 } else if (targetHash.startsWith('#reset=')) {
-                  const tok = decodeURIComponent(targetHash.slice('#reset='.length));
-                  actionToken = tok;
+                  actionToken = decodeURIComponent(targetHash.slice('#reset='.length));
                   setMode('reset', null);
                 } else {
                   location.href = feedback.devPreviewUrl;
@@ -225,29 +233,32 @@ export function renderAuthView({
   }
 
   function renderLoginForm() {
-    const emailHint = el(
-      'span',
-      { class: 'field-hint' },
-      `Use your official @${allowedDomain} student email.`
-    );
+    const emailPlaceholder = hasDomainLock ? `student@${allowedDomain}` : 'you@example.com';
+    const defaultHint = hasDomainLock
+      ? `Use your @${allowedDomain} email.`
+      : 'Use the email linked to your account.';
+    const emailHint = el('span', { class: 'field-hint' }, defaultHint);
+
     const emailInput = el('input', {
       id: 'login-email',
       type: 'email',
       class: 'input',
-      placeholder: `student@${allowedDomain}`,
+      placeholder: emailPlaceholder,
       autocomplete: 'username',
       required: true,
       onInput: () => {
         const v = emailInput.value.trim();
         if (!v) {
           emailHint.className = 'field-hint';
-          emailHint.textContent = `Use your official @${allowedDomain} student email.`;
-        } else if (isValidCollegeEmailInput(v, allowedDomain)) {
+          emailHint.textContent = defaultHint;
+        } else if (isValidEmailInput(v, allowedDomain)) {
           emailHint.className = 'field-hint ok';
-          emailHint.textContent = `Valid @${allowedDomain} domain.`;
+          emailHint.textContent = 'Looks good.';
         } else if (v.includes('@')) {
           emailHint.className = 'field-hint err';
-          emailHint.textContent = `Only @${allowedDomain} emails are allowed to sign in.`;
+          emailHint.textContent = hasDomainLock
+            ? `Only @${allowedDomain} emails are allowed.`
+            : 'Please enter a valid email address.';
         }
       },
     });
@@ -266,10 +277,12 @@ export function renderAuthView({
         onSubmit: async (e) => {
           e.preventDefault();
           const email = emailInput.value.trim();
-          if (!isValidCollegeEmailInput(email, allowedDomain)) {
+          if (!isValidEmailInput(email, allowedDomain)) {
             feedback = {
               kind: 'error',
-              text: `Access restricted: only official @${allowedDomain} student emails can sign in.`,
+              text: hasDomainLock
+                ? `Access restricted: only @${allowedDomain} emails can sign in.`
+                : 'Please enter a valid email address.',
             };
             renderCard();
             return;
@@ -297,7 +310,7 @@ export function renderAuthView({
       el(
         'div',
         { class: 'field' },
-        el('label', { class: 'label', for: 'login-email' }, 'MLRITM Email'),
+        el('label', { class: 'label', for: 'login-email' }, hasDomainLock ? `@${allowedDomain} Email` : 'Email address'),
         emailInput,
         emailHint
       ),
@@ -323,7 +336,7 @@ export function renderAuthView({
             class: 'text-link-btn',
             onClick: () => setMode('register', null),
           },
-          'New student?'
+          'New user?'
         )
       ),
       submitBtn
@@ -342,29 +355,32 @@ export function renderAuthView({
   }
 
   function renderRegisterForm() {
-    const emailHint = el(
-      'span',
-      { class: 'field-hint' },
-      `Must end in @${allowedDomain}. Your email is hashed and never stored.`
-    );
+    const emailPlaceholder = hasDomainLock ? `student@${allowedDomain}` : 'you@example.com';
+    const defaultHint = hasDomainLock
+      ? `Must end in @${allowedDomain}. Your email is hashed and never stored.`
+      : 'Any valid email works. It is hashed and never stored raw.';
+    const emailHint = el('span', { class: 'field-hint' }, defaultHint);
+
     const emailInput = el('input', {
       id: 'reg-email',
       type: 'email',
       class: 'input',
-      placeholder: `student@${allowedDomain}`,
+      placeholder: emailPlaceholder,
       autocomplete: 'email',
       required: true,
       onInput: () => {
         const v = emailInput.value.trim();
         if (!v) {
           emailHint.className = 'field-hint';
-          emailHint.textContent = `Must end in @${allowedDomain}. Your email is hashed and never stored.`;
-        } else if (isValidCollegeEmailInput(v, allowedDomain)) {
+          emailHint.textContent = defaultHint;
+        } else if (isValidEmailInput(v, allowedDomain)) {
           emailHint.className = 'field-hint ok';
-          emailHint.textContent = `Eligible @${allowedDomain} email.`;
+          emailHint.textContent = 'Valid email address.';
         } else if (v.includes('@')) {
           emailHint.className = 'field-hint err';
-          emailHint.textContent = `Only official @${allowedDomain} emails can create an account.`;
+          emailHint.textContent = hasDomainLock
+            ? `Only @${allowedDomain} emails can register.`
+            : 'Please enter a valid email address.';
         }
       },
     });
@@ -388,7 +404,7 @@ export function renderAuthView({
     const submitBtn = el(
       'button',
       { id: 'reg-submit', type: 'submit', class: 'btn btn-primary btn-block' },
-      'Create student account'
+      'Create account'
     );
 
     const form = el(
@@ -398,10 +414,12 @@ export function renderAuthView({
         onSubmit: async (e) => {
           e.preventDefault();
           const email = emailInput.value.trim();
-          if (!isValidCollegeEmailInput(email, allowedDomain)) {
+          if (!isValidEmailInput(email, allowedDomain)) {
             feedback = {
               kind: 'error',
-              text: `Only official @${allowedDomain} student emails can register.`,
+              text: hasDomainLock
+                ? `Only @${allowedDomain} emails can register.`
+                : 'Please enter a valid email address.',
             };
             renderCard();
             return;
@@ -432,7 +450,7 @@ export function renderAuthView({
       el(
         'div',
         { class: 'field' },
-        el('label', { class: 'label', for: 'reg-email' }, 'MLRITM Email'),
+        el('label', { class: 'label', for: 'reg-email' }, hasDomainLock ? `@${allowedDomain} Email` : 'Email address'),
         emailInput,
         emailHint
       ),
@@ -460,11 +478,13 @@ export function renderAuthView({
       el(
         'div',
         { class: 'auth-heading' },
-        el('h2', { class: 'auth-title' }, 'Create student account'),
+        el('h2', { class: 'auth-title' }, 'Create account'),
         el(
           'p',
           { class: 'auth-subtitle' },
-          `Exclusively for students with an @${allowedDomain} email.`
+          hasDomainLock
+            ? `Exclusively for users with an @${allowedDomain} email.`
+            : 'Anyone can join — upload notes, exam papers, and study info.'
         )
       ),
       renderFeedback(),
@@ -477,7 +497,7 @@ export function renderAuthView({
       id: 'forgot-email',
       type: 'email',
       class: 'input',
-      placeholder: `student@${allowedDomain}`,
+      placeholder: hasDomainLock ? `student@${allowedDomain}` : 'you@example.com',
       required: true,
     });
     const submitBtn = el(
@@ -491,11 +511,7 @@ export function renderAuthView({
         'div',
         { class: 'auth-heading' },
         el('h2', { class: 'auth-title' }, 'Reset password'),
-        el(
-          'p',
-          { class: 'auth-subtitle' },
-          `Enter your @${allowedDomain} email to generate a one-time reset link.`
-        )
+        el('p', { class: 'auth-subtitle' }, 'Enter your account email to generate a one-time reset link.')
       ),
       renderFeedback(),
       el(
@@ -523,7 +539,7 @@ export function renderAuthView({
         el(
           'div',
           { class: 'field' },
-          el('label', { class: 'label', for: 'forgot-email' }, 'MLRITM Email'),
+          el('label', { class: 'label', for: 'forgot-email' }, 'Email address'),
           emailInput
         ),
         submitBtn,
@@ -606,15 +622,15 @@ export function renderAuthView({
       ];
     } else body = renderLoginForm();
 
+    const modeNote = meta.localMode
+      ? 'Browser-local mode: data and hashed accounts stay in this browser (IndexedDB). Deploy the Node server on main to share across devices.'
+      : 'Privacy guarantee: no names, phone numbers, roll numbers, or raw email addresses are stored. Credentials are isolated and hashed.';
+
     const privacyFooter = el(
       'div',
       { class: 'auth-privacy-note' },
       icon('shield', 'icon-sm'),
-      el(
-        'span',
-        null,
-        'Privacy guarantee: no names, phone numbers, roll numbers, or raw email addresses are stored. Credentials are isolated and hashed with scrypt + keyed HMAC.'
-      )
+      el('span', null, modeNote)
     );
 
     const card = el('section', { class: 'auth-card' }, renderTabs(), body, privacyFooter);

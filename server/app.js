@@ -153,11 +153,13 @@ export function createApp({ config, db, storage, mailer }) {
     return `${req.protocol}://${req.get('host')}`;
   }
 
+  const emailDesc = config.allowedDomain ? `@${config.allowedDomain} ` : '';
+
   function requireAuth(req, res, next) {
     const token = req.cookies?.[config.cookieName];
     const user = getUserBySessionToken(db, token);
     if (!user) {
-      return res.status(401).json({ error: 'Please sign in with your @mlritm.ac.in account.' });
+      return res.status(401).json({ error: `Please sign in with your ${emailDesc}account.` });
     }
     req.user = user;
     req.sessionToken = token;
@@ -367,7 +369,7 @@ export function createApp({ config, db, storage, mailer }) {
     try {
       const emailCheck = validateCollegeEmail(req.body?.email, config.allowedDomain);
       if (!emailCheck.ok) {
-        return res.status(403).json({ error: emailCheck.error });
+        return res.status(config.allowedDomain ? 403 : 400).json({ error: emailCheck.error });
       }
       const passwordCheck = validatePasswordStrength(req.body?.password);
       if (!passwordCheck.ok) {
@@ -391,7 +393,7 @@ export function createApp({ config, db, storage, mailer }) {
       if (existing) {
         if (existing.email_verified === 1) {
           return res.status(409).json({
-            error: `An account for this @${config.allowedDomain} email is already active. Please sign in or reset your password.`,
+            error: `An account for this ${emailDesc}email is already active. Please sign in or reset your password.`,
           });
         }
 
@@ -409,8 +411,8 @@ export function createApp({ config, db, storage, mailer }) {
             ok: true,
             requiresVerification: true,
             message: mailResult.delivered
-              ? `A fresh verification link was sent to your @${config.allowedDomain} inbox.`
-              : `Local mode: confirm your @${config.allowedDomain} address using the one-time link below.`,
+              ? `A fresh verification link was sent to your ${emailDesc}inbox.`
+              : `Local mode: confirm your ${emailDesc}address using the one-time link below.`,
             devPreviewUrl: mailResult.previewUrl,
           });
         }
@@ -462,7 +464,7 @@ export function createApp({ config, db, storage, mailer }) {
         ok: true,
         requiresVerification: true,
         message: mailResult.delivered
-          ? `Account created. Check your @${config.allowedDomain} inbox to verify before signing in. Your email address was not saved.`
+          ? `Account created. Check your ${emailDesc}inbox to verify before signing in. Your email address was not saved.`
           : `Account created without storing your email. Use the local verification link below to activate it.`,
         devPreviewUrl: mailResult.previewUrl,
       });
@@ -504,7 +506,7 @@ export function createApp({ config, db, storage, mailer }) {
     try {
       const emailCheck = validateCollegeEmail(req.body?.email, config.allowedDomain);
       if (!emailCheck.ok) {
-        return res.status(403).json({ error: emailCheck.error });
+        return res.status(config.allowedDomain ? 403 : 400).json({ error: emailCheck.error });
       }
       const emailHash = hashEmail(emailCheck.email, config.authPepper);
       const cred = db
@@ -531,7 +533,7 @@ export function createApp({ config, db, storage, mailer }) {
 
       return res.json({
         ok: true,
-        message: `If an unverified @${config.allowedDomain} account exists for that address, a fresh verification link has been prepared.`,
+        message: `If an unverified ${emailDesc}account exists for that address, a fresh verification link has been prepared.`,
         devPreviewUrl: previewUrl,
       });
     } catch (err) {
@@ -543,7 +545,7 @@ export function createApp({ config, db, storage, mailer }) {
     try {
       const emailCheck = validateCollegeEmail(req.body?.email, config.allowedDomain);
       if (!emailCheck.ok) {
-        return res.status(403).json({ error: emailCheck.error });
+        return res.status(config.allowedDomain ? 403 : 400).json({ error: emailCheck.error });
       }
       const password = String(req.body?.password || '');
       if (!password) {
@@ -567,12 +569,12 @@ export function createApp({ config, db, storage, mailer }) {
       );
 
       if (!row || row.is_system === 1 || !passwordValid) {
-        return res.status(401).json({ error: 'Invalid credentials for this @mlritm.ac.in account.' });
+        return res.status(401).json({ error: `Invalid credentials for this ${emailDesc}account.` });
       }
 
       if (config.requireEmailVerification && row.email_verified !== 1) {
         return res.status(403).json({
-          error: 'Please verify your @mlritm.ac.in email before signing in.',
+          error: `Please verify your ${emailDesc}email before signing in.`,
           needsVerification: true,
         });
       }
@@ -604,7 +606,7 @@ export function createApp({ config, db, storage, mailer }) {
     try {
       const emailCheck = validateCollegeEmail(req.body?.email, config.allowedDomain);
       if (!emailCheck.ok) {
-        return res.status(403).json({ error: emailCheck.error });
+        return res.status(config.allowedDomain ? 403 : 400).json({ error: emailCheck.error });
       }
       const emailHash = hashEmail(emailCheck.email, config.authPepper);
       const cred = db
@@ -631,7 +633,7 @@ export function createApp({ config, db, storage, mailer }) {
 
       return res.json({
         ok: true,
-        message: `If an account exists for that @${config.allowedDomain} address, a password reset link has been prepared.`,
+        message: `If an account exists for that ${emailDesc}address, a password reset link has been prepared.`,
         devPreviewUrl: previewUrl,
       });
     } catch (err) {

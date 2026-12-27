@@ -44,8 +44,8 @@ export function createMailer(config) {
     sendVerificationEmail(to, url) {
       return sendLink({
         to,
-        subject: 'Verify your MLRITM email for SharingDock',
-        heading: 'Confirm your MLRITM student account',
+        subject: 'Verify your email for SharingDock',
+        heading: 'Confirm your SharingDock account',
         body: 'Click the link below within 30 minutes to activate your SharingDock account. Your email address is not stored in our database.',
         actionLabel: 'Verify email',
         url,

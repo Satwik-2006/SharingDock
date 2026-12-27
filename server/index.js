@@ -20,8 +20,10 @@ cleanupTimer.unref();
 
 const app = createApp({ config, db, storage, mailer });
 const server = app.listen(config.port, '0.0.0.0', () => {
-  console.log(`SharingDock (MLRITM) listening on http://localhost:${config.port}`);
-  console.log(`Domain restriction: @${config.allowedDomain} | Email verification: ${config.requireEmailVerification}`);
+  console.log(`SharingDock listening on http://localhost:${config.port}`);
+  console.log(
+    `Access: ${config.allowedDomain ? `@${config.allowedDomain} only` : 'Open to all valid emails'} | Email verification: ${config.requireEmailVerification}`
+  );
   if (!mailer.isSmtpConfigured && config.devPreviewLinks) {
     console.log('SMTP not configured: local dev verification links will be shown after signup/reset.');
   }

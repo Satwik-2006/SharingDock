@@ -42,12 +42,14 @@ export function loadConfig(overrides = {}) {
   const pepper = resolveAuthPepper(env.AUTH_PEPPER, dataDir);
   const nodeEnv = env.NODE_ENV || 'development';
   const smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_FROM);
-  const requireEmailVerification = env.REQUIRE_EMAIL_VERIFICATION !== 'false';
+  const requireEmailVerification =
+    env.REQUIRE_EMAIL_VERIFICATION === 'true' ||
+    (env.REQUIRE_EMAIL_VERIFICATION !== 'false' && smtpConfigured);
   const devPreviewLinks =
     env.DEV_PREVIEW_LINKS === 'true' ||
     (env.DEV_PREVIEW_LINKS !== 'false' && !smtpConfigured && nodeEnv !== 'production');
 
-  const allowedDomain = (env.ALLOWED_EMAIL_DOMAIN || 'mlritm.ac.in')
+  const allowedDomain = (env.ALLOWED_EMAIL_DOMAIN || '')
     .trim()
     .toLowerCase()
     .replace(/^@/, '');

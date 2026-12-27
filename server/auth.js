@@ -5,21 +5,27 @@ const scryptAsync = promisify(crypto.scrypt);
 const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1, keylen: 64 };
 
 /**
- * Strictly validates that an email belongs to the exact allowed college domain (mlritm.ac.in).
- * Blocks lookalike domains, subdomains, trailing dots, and external providers.
+ * Validates email syntax and optionally restricts to a specific domain when `allowedDomain` is set.
+ * By default (`allowedDomain === ''`), any valid email address can register and sign in.
  */
-export function validateCollegeEmail(raw, allowedDomain = 'mlritm.ac.in') {
+export function validateCollegeEmail(raw, allowedDomain = '') {
+  const required = String(allowedDomain || '').trim().toLowerCase().replace(/^@/, '');
   if (typeof raw !== 'string') {
-    return { ok: false, error: `Please enter your official @${allowedDomain} email address.` };
+    return {
+      ok: false,
+      error: required
+        ? `Please enter your official @${required} email address.`
+        : 'Please enter a valid email address.',
+    };
   }
   const normalized = raw.trim().toLowerCase();
   if (!normalized || normalized.length > 254) {
-    return { ok: false, error: `Please enter a valid @${allowedDomain} email address.` };
+    return { ok: false, error: 'Please enter a valid email address.' };
   }
 
   const parts = normalized.split('@');
   if (parts.length !== 2) {
-    return { ok: false, error: `Only official @${allowedDomain} student emails are permitted.` };
+    return { ok: false, error: 'Please enter a valid email address.' };
   }
 
   const [localPart, domain] = parts;
@@ -29,10 +35,20 @@ export function validateCollegeEmail(raw, allowedDomain = 'mlritm.ac.in') {
     !localPart.includes('..') &&
     /^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?$|^[a-z0-9]$/.test(localPart);
 
-  if (!localValid || domain !== allowedDomain.toLowerCase()) {
+  const domainValid =
+    domain.length >= 3 &&
+    domain.length <= 253 &&
+    !domain.includes('..') &&
+    /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(domain);
+
+  if (!localValid || !domainValid) {
+    return { ok: false, error: 'Please enter a valid email address (e.g. name@example.com).' };
+  }
+
+  if (required && domain !== required) {
     return {
       ok: false,
-      error: `Access restricted: only official @${allowedDomain} student emails can register or sign in.`,
+      error: `Access restricted: only @${required} emails can register or sign in.`,
     };
   }
 
