@@ -1,0 +1,36 @@
+{
+  "name": "sharingdock-mlritm",
+  "version": "1.0.0",
+  "description": "Zero-PII academic notes, exam papers, and study archive for MLRITM students",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node server/seed.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Satwik-2006/SharingDock.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Satwik-2006/SharingDock/issues"
+  },
+  "homepage": "https://github.com/Satwik-2006/SharingDock#readme",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^11.4.1"
+  }
+}
