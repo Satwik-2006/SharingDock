@@ -709,13 +709,42 @@ a:focus-visible {
 
 .auth-footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding-top: 16px;
+  gap: 8px;
+  padding-top: 8px;
   font-size: 12.5px;
   color: var(--ink-muted);
   letter-spacing: 0.01em;
+}
+
+.auth-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.apk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent-navy);
+  background-color: var(--bg-tint-navy);
+  border: 1px solid #d2dfec;
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease);
+}
+
+.apk-link:hover {
+  background-color: #dde7f1;
+  text-decoration: none;
 }
 
 .auth-footer-credit {

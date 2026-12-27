@@ -1,4 +1,4 @@
-import { localEngine } from './local-engine.js?v=3';
+import { localEngine } from './local-engine.js?v=4';
 
 const CSRF_HEADER = { 'X-Requested-With': 'SharingDock' };
 const API_BASE = String(window.SHARINGDOCK_API_BASE || '').replace(/\/$/, '');
@@ -46,8 +46,8 @@ export const api = {
   isLocalMode: () => useLocalMode,
 
   getMeta: async () => {
-    // Detect static hosting (e.g. GitHub Pages) automatically when no backend API responds.
-    if (!API_BASE && /(^|\.)github\.io$/i.test(location.hostname)) {
+    // Detect static hosting (GitHub Pages) or bundled Android WebView origin automatically.
+    if (!API_BASE && /(^|\.)(github\.io|sharingdock\.local)$/i.test(location.hostname)) {
       useLocalMode = true;
       return localEngine.getMeta();
     }

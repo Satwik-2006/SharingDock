@@ -1,5 +1,8 @@
-import { api } from './api.js?v=3';
-import { brandLockup, el, icon } from './constants.js?v=3';
+import { api } from './api.js?v=4';
+import { brandLockup, el, icon } from './constants.js?v=4';
+
+const APK_DOWNLOAD_URL =
+  'https://github.com/Satwik-2006/SharingDock/releases/latest/download/SharingDock.apk';
 
 function isValidEmailInput(value, allowedDomain) {
   const v = value.trim().toLowerCase();
@@ -99,6 +102,46 @@ export function renderAuthView({
     )
   );
 
+  const isNativeAndroid = location.hostname === 'sharingdock.local';
+  const installBtn = el(
+    'button',
+    {
+      type: 'button',
+      class: `text-link-btn${window.__sdInstallPrompt && !isNativeAndroid ? '' : ' hidden'}`,
+      onClick: async () => {
+        const promptEvt = window.__sdInstallPrompt;
+        if (!promptEvt) return;
+        promptEvt.prompt();
+        await promptEvt.userChoice.catch(() => {});
+        window.__sdInstallPrompt = null;
+        installBtn.classList.add('hidden');
+      },
+    },
+    'Install app'
+  );
+  window.addEventListener('sd-install-ready', () => {
+    if (!isNativeAndroid) installBtn.classList.remove('hidden');
+  });
+
+  const footerActions = isNativeAndroid
+    ? null
+    : el(
+        'div',
+        { class: 'auth-footer-links' },
+        el(
+          'a',
+          {
+            href: APK_DOWNLOAD_URL,
+            class: 'apk-link',
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+          icon('download', 'icon-sm'),
+          'Download Android app (.apk)'
+        ),
+        installBtn
+      );
+
   const cardMount = el('div', { class: 'auth-card-wrap' });
   const panel = el(
     'main',
@@ -113,6 +156,7 @@ export function renderAuthView({
     el(
       'footer',
       { class: 'auth-footer', id: 'login-footer' },
+      footerActions,
       el('span', { class: 'auth-footer-credit' }, 'built by sage')
     )
   );

@@ -1,4 +1,4 @@
-import { api } from './api.js?v=3';
+import { api } from './api.js?v=4';
 import {
   CATEGORY_LABELS,
   brandLockup,
@@ -8,8 +8,8 @@ import {
   icon,
   initialsFromAlias,
   romanSem,
-} from './constants.js?v=3';
-import { openAccountModal, openConfirmDeleteModal, openResourceModal } from './modals.js?v=3';
+} from './constants.js?v=4';
+import { openAccountModal, openConfirmDeleteModal, openResourceModal } from './modals.js?v=4';
 
 export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, showToast }) {
   let user = initialUser;
@@ -633,6 +633,19 @@ export function renderArchiveView({ meta, initialUser, modalRoot, onLoggedOut, s
               onClick: async () => {
                 try {
                   const url = await api.getFileUrl(f.id, { inline: false });
+                  if (window.AndroidDownloader && typeof window.AndroidDownloader.saveBase64File === 'function') {
+                    const blob = await fetch(url).then((r) => r.blob());
+                    const dataUrl = await new Promise((resolve, reject) => {
+                      const reader = new FileReader();
+                      reader.onloadend = () => resolve(String(reader.result || ''));
+                      reader.onerror = reject;
+                      reader.readAsDataURL(blob);
+                    });
+                    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                    window.AndroidDownloader.saveBase64File(f.displayName, f.mimeType || 'application/octet-stream', base64);
+                    showToast(`Saved ${f.displayName} to Downloads.`, 'success');
+                    return;
+                  }
                   const a = document.createElement('a');
                   a.href = url;
                   a.download = f.displayName;

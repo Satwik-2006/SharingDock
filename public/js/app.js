@@ -1,7 +1,25 @@
-import { api } from './api.js?v=3';
-import { renderArchiveView } from './archive-view.js?v=3';
-import { renderAuthView } from './auth-view.js?v=3';
-import { el, icon } from './constants.js?v=3';
+import { api } from './api.js?v=4';
+import { renderArchiveView } from './archive-view.js?v=4';
+import { renderAuthView } from './auth-view.js?v=4';
+import { el, icon } from './constants.js?v=4';
+
+// Register Service Worker on web origins (skip inside bundled Android APK WebView).
+if (
+  'serviceWorker' in navigator &&
+  location.hostname !== 'sharingdock.local' &&
+  (location.protocol === 'https:' || location.hostname === 'localhost')
+) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// Capture Android Chrome PWA install prompt when available.
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__sdInstallPrompt = e;
+  window.dispatchEvent(new CustomEvent('sd-install-ready'));
+});
 
 const appRoot = document.getElementById('app');
 const modalRoot = document.getElementById('modal-root');

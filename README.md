@@ -2,7 +2,8 @@
 
 Open-access, zero-PII academic study dock for sharing lecture notes, previous exam papers, lab manuals, and study updates.
 
-- **Live GitHub Pages site (browser-local mode):** https://satwik-2006.github.io/SharingDock/
+- **Live web app / PWA (GitHub Pages):** https://satwik-2006.github.io/SharingDock/
+- **Android APK download:** https://github.com/Satwik-2006/SharingDock/releases/latest/download/SharingDock.apk
 - **Repository:** https://github.com/Satwik-2006/SharingDock
 
 ## Key Features
